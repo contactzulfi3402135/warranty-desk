@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WarrantyDesk — appliance warranty claim triage</title>
+<style>
+:root{
+  --bg:#E8ECEF; --panel:#FFFFFF; --ink:#1C2733; --muted:#5B6B7A; --line:#CBD4DC;
+  --blue:#1D6FB8; --blue-dark:#155A96; --amber:#D98E00; --red:#C0392B; --ok:#2E7D52;
+  --head:"Arial Narrow","Helvetica Neue Condensed",Helvetica,Arial,sans-serif;
+  --body:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5}
+button,select{font:inherit}
+button{cursor:pointer}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 52px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+h1{font-family:var(--head);font-size:clamp(36px,5.4vw,58px);letter-spacing:.01em;line-height:1;margin:0;overflow-wrap:break-word;min-width:0}
+.sub{color:var(--muted);max-width:58ch;margin:8px 0 0}
+.tag{display:inline-block;background:var(--ink);color:#fff;padding:6px 12px;border-radius:4px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--ink);color:#fff;
+  border-radius:8px;margin:22px 0;overflow:hidden}
+.stat{padding:16px 18px;border-right:1px solid #33424F}
+.stat:last-child{border-right:0}
+.stat .num{font-family:var(--head);font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.stat .lab{color:#A9BCCB;font-size:13px;margin-top:4px}
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}
+h2{font-family:var(--head);font-size:26px;margin:0 0 12px}
+.claim{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);
+  border-radius:6px;padding:13px 14px;margin-bottom:10px;
+  transition:border-color .18s var(--ease),background-color .18s var(--ease),transform .18s var(--ease)}
+.claim:hover{border-color:var(--blue)}
+.claim.selected{border-color:var(--blue);background:#EEF5FB;box-shadow:inset 4px 0 0 var(--blue)}
+.claim .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.claim b{font-size:16px}
+.claim .fault{color:var(--muted);font-size:14px}
+.age{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);white-space:nowrap}
+.sla{margin-top:10px}
+.sla .bar{height:7px;background:var(--bg);border-radius:99px;overflow:hidden}
+.sla .fill{height:100%;background:var(--blue);border-radius:99px;transition:transform .4s var(--ease);transform-origin:left}
+.sla .fill.amber{background:var(--amber)}
+.sla .fill.red{background:var(--red)}
+.sla .txt{font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.empty{text-align:center;padding:44px 16px;color:var(--muted)}
+.empty b{display:block;font-family:var(--head);font-size:28px;color:var(--ink);margin-bottom:6px}
+.detail .meta{color:var(--muted);font-size:14px;margin:-6px 0 16px}
+.checks{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:9px}
+.checks li{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:11px 12px}
+.mark{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  font-size:14px;font-weight:700;color:#fff;background:var(--ok)}
+.mark.no{background:var(--red)}
+.checks b{display:block}
+.checks span{color:var(--muted);font-size:14px}
+label{font-size:14px;font-weight:600;display:grid;gap:5px;margin-bottom:6px}
+select{padding:11px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+.err{color:var(--red);font-size:14px;min-height:1.4em;margin:0 0 10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:6px;padding:13px 16px;font-weight:700;color:#fff;
+  transition:transform .18s var(--ease),background-color .18s var(--ease),opacity .18s var(--ease)}
+.btn.approve{background:var(--blue)}
+.btn.approve:hover{background:var(--blue-dark)}
+.btn.deny{background:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{margin-top:14px;font-size:14px;color:var(--muted)}
+.decided{margin-top:20px}
+.decided ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14px}
+.decided li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:7px}
+.verdict{font-weight:700;white-space:nowrap}
+.verdict.ok{color:var(--ok)} .verdict.no{color:var(--red)}
+footer{margin-top:24px;color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:860px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(2){border-right:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Warranty claims, decided in minutes</h1>
+      <p class="sub">WarrantyDesk checks coverage for you — warranty dates, proof of purchase, and whether the fault is covered — so a handler can approve or deny with a reason on record.</p>
+    </div>
+    <span class="tag">Concept demo — simulated data</span>
+  </header>
+
+  <section class="stats" aria-label="Queue summary">
+    <div class="stat"><div class="num" id="statQueue">6</div><div class="lab">claims in queue</div></div>
+    <div class="stat"><div class="num" id="statSla">—</div><div class="lab">average SLA time left</div></div>
+    <div class="stat"><div class="num" id="statApproved">0</div><div class="lab">approved today</div></div>
+    <div class="stat"><div class="num" id="statDenied">0</div><div class="lab">denied today</div></div>
+  </section>
+
+  <main class="grid">
+    <section class="panel" aria-labelledby="queue-h">
+      <h2 id="queue-h">Claim queue</h2>
+      <div id="queue"></div>
+      <div class="decided" id="decidedWrap" hidden>
+        <h2>Decided this session</h2>
+        <ul id="decided"></ul>
+      </div>
+    </section>
+
+    <section class="panel detail" aria-labelledby="detail-h">
+      <h2 id="detail-h">Claim detail</h2>
+      <div id="detail"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>WarrantyDesk — triage for appliance warranty teams.</span>
+    <span>SaaS builds from $750.</span>
+  </footer>
+</div>
+
+<script>
+let claims = [
+  {id:"WD-1041", appliance:"FrostKing fridge-freezer", fault:"Compressor stops after 10 minutes",
+   customer:"H. Alvarez", ageH:31, slaH:48, bought:"Mar 2025", warrantyYears:3,
+   inWarranty:true, proof:true, faultCovered:true,
+   notes:["Bought Mar 2025, 3-year cover runs to Mar 2028","Receipt on file, serial matches","Compressor failure is a covered fault"]},
+  {id:"WD-1042", appliance:"TurboWash washing machine", fault:"Door seal torn, leaking on spin",
+   customer:"M. Osei", ageH:44, slaH:48, bought:"Jun 2023", warrantyYears:2,
+   inWarranty:false, proof:true, faultCovered:false,
+   notes:["Bought Jun 2023, 2-year cover ended Jun 2025","Receipt on file, serial matches","Seal wear is classed as consumable damage"]},
+  {id:"WD-1043", appliance:"HeatWave oven", fault:"Fan element not heating",
+   customer:"J. Novak", ageH:9, slaH:48, bought:"Nov 2025", warrantyYears:2,
+   inWarranty:true, proof:false, faultCovered:true,
+   notes:["Bought Nov 2025, 2-year cover runs to Nov 2027","No receipt uploaded yet","Heating element failure is a covered fault"]},
+  {id:"WD-1044", appliance:"AirPure tumble dryer", fault:"Drum belt snapped",
+   customer:"S. Whitaker", ageH:20, slaH:48, bought:"Jan 2024", warrantyYears:5,
+   inWarranty:true, proof:true, faultCovered:true,
+   notes:["Bought Jan 2024, 5-year cover runs to Jan 2029","Receipt on file, serial matches","Drive belt failure is a covered fault"]},
+  {id:"WD-1045", appliance:"BrewMaster espresso machine", fault:"Pump pressure dropped, weak shots",
+   customer:"L. Fontaine", ageH:47, slaH:48, bought:"Aug 2024", warrantyYears:2,
+   inWarranty:true, proof:true, faultCovered:false,
+   notes:["Bought Aug 2024, 2-year cover runs to Aug 2026","Receipt on file, serial matches","Limescale build-up is excluded — descaling not done"]},
+  {id:"WD-1046", appliance:"CoolPoint air conditioner", fault:"Remote sensor unresponsive",
+   customer:"R. Tanaka", ageH:3, slaH:48, bought:"May 2026", warrantyYears:3,
+   inWarranty:true, proof:true, faultCovered:true,
+   notes:["Bought May 2026, 3-year cover runs to May 2029","Receipt on file, serial matches","Sensor failure is a covered fault"]}
+];
+let selectedId = claims[0].id;
+let approved = 0, denied = 0;
+const decided = [];
+
+const $ = id => document.getElementById(id);
+function slaLeft(c){ return c.slaH - c.ageH; }
+function slaClass(c){
+  const left = slaLeft(c);
+  return left <= 6 ? "red" : left <= 18 ? "amber" : "";
+}
+function renderStats(){
+  $("statQueue").textContent = claims.length;
+  $("statApproved").textContent = approved;
+  $("statDenied").textContent = denied;
+  $("statSla").textContent = claims.length
+    ? Math.round(claims.reduce((s,c)=>s+slaLeft(c),0)/claims.length) + "h" : "—";
+}
+function renderQueue(){
+  if (!claims.length){
+    $("queue").innerHTML = '<div class="empty"><b>Queue clear</b>Every claim has a decision on record. New claims will land here as customers file them.</div>';
+    return;
+  }
+  $("queue").innerHTML = claims.map(c=>{
+    const pct = Math.max(2, Math.round(slaLeft(c)/c.slaH*100));
+    return '<button type="button" class="claim'+(c.id===selectedId?" selected":"")+'" data-id="'+c.id+'" aria-pressed="'+(c.id===selectedId)+'">'+
+      '<span class="top"><b>'+c.appliance+'</b><span class="age">'+c.id+' · filed '+c.ageH+'h ago</span></span>'+
+      '<span class="fault">'+c.fault+'</span>'+
+      '<span class="sla"><span class="bar" style="display:block"><span class="fill '+slaClass(c)+'" style="display:block;width:'+pct+'%"></span></span>'+
+      '<span class="txt">'+slaLeft(c)+'h of SLA left</span></span></button>';
+  }).join("");
+  document.querySelectorAll(".claim").forEach(el=>{
+    el.addEventListener("click", ()=>{ selectedId = el.dataset.id; render(); });
+  });
+}
+function checkRow(ok, title, note){
+  return '<li><span class="mark'+(ok?"":" no")+'" aria-hidden="true">'+(ok?"✓":"✕")+'</span>'+
+    '<span><b>'+title+': '+(ok?"yes":"no")+'</b><span>'+note+'</span></span></li>';
+}
+function renderDetail(){
+  const c = claims.find(x=>x.id===selectedId);
+  if (!c){
+    $("detail").innerHTML = '<p class="meta">Nothing selected. When the queue refills, pick a claim to see its coverage checks here.</p>';
+    return;
+  }
+  const allPass = c.inWarranty && c.proof && c.faultCovered;
+  $("detail").innerHTML =
+    '<p class="meta">'+c.id+' · '+c.customer+' · bought '+c.bought+' · '+c.warrantyYears+'-year warranty</p>'+
+    '<ul class="checks">'+
+      checkRow(c.inWarranty,"Still in warranty",c.notes[0])+
+      checkRow(c.proof,"Proof of purchase",c.notes[1])+
+      checkRow(c.faultCovered,"Fault covered",c.notes[2])+
+    '</ul>'+
+    '<label for="reason">Reason for the decision (required)</label>'+
+    '<select id="reason"><option value="">Choose a reason</option>'+
+      '<option>Covered fault — repair booked</option>'+
+      '<option>Covered fault — replacement issued</option>'+
+      '<option>Out of warranty period</option>'+
+      '<option>No proof of purchase</option>'+
+      '<option>Fault excluded from cover</option>'+
+      '<option>Goodwill repair despite exclusion</option>'+
+    '</select>'+
+    '<p class="err" id="reasonErr" role="alert"></p>'+
+    '<div class="actions">'+
+      '<button type="button" class="btn approve" id="approveBtn">Approve claim</button>'+
+      '<button type="button" class="btn deny" id="denyBtn">Deny claim</button>'+
+    '</div>'+
+    '<p class="note">'+(allPass
+      ? "All three checks pass. Approving books the repair and emails the customer a reference."
+      : "At least one check fails. You can still approve as goodwill, but the reason stays on the record.")+'</p>';
+  $("approveBtn").addEventListener("click", ()=>decide(true));
+  $("denyBtn").addEventListener("click", ()=>decide(false));
+}
+function decide(isApprove){
+  const reason = $("reason").value;
+  if (!reason){
+    $("reasonErr").textContent = "Pick a reason first — the customer letter and the audit trail both use it.";
+    $("reason").focus();
+    return;
+  }
+  const c = claims.find(x=>x.id===selectedId);
+  claims = claims.filter(x=>x.id!==selectedId);
+  if (isApprove) approved++; else denied++;
+  decided.unshift({label:c.id+" · "+c.appliance, verdict:isApprove?"Approved":"Denied", reason});
+  selectedId = claims.length ? claims[0].id : null;
+  render();
+}
+function renderDecided(){
+  $("decidedWrap").hidden = decided.length===0;
+  $("decided").innerHTML = decided.map(d=>
+    '<li><span>'+d.label+'<br><span style="color:var(--muted)">'+d.reason+'</span></span>'+
+    '<span class="verdict '+(d.verdict==="Approved"?"ok":"no")+'">'+d.verdict+'</span></li>').join("");
+}
+function render(){ renderStats(); renderQueue(); renderDetail(); renderDecided(); }
+render();
+</script>
+</body>
+</html>
